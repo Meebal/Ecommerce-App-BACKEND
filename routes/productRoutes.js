@@ -1,20 +1,28 @@
-
 import express from "express";
 import {
+  createProduct,
   getProducts,
   getProductById,
-  createProduct,
   updateProduct,
   deleteProduct,
-} from "../controllers/productController.js";
-import { protect, admin } from "../middlewares/authMiddleware.js";
+} from "./../controllers/productController.js";
 
 const router = express.Router();
 
+// create product
+router.post("/", createProduct);
+
+// get all products
 router.get("/", getProducts);
+
+// get single product
 router.get("/:id", getProductById);
-router.post("/", protect, admin, createProduct);       
-router.put("/:id", protect, admin, updateProduct);     
-router.delete("/:id", protect, admin, deleteProduct);  
+
+// update product
+router.put("/:id", updateProduct);
+
+// delete product
+router.delete("/:id", deleteProduct);
 
 export default router;
+

@@ -22,7 +22,7 @@ const sendEmail = async ({ to, subject, text }) => {
   console.log("Preview URL: %s", nodemailer.getTestMessageUrl(info));
 };
 
-export default sendEmail; // ✅ default export
+export default sendEmail;
 
 
 

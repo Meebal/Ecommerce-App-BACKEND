@@ -7,20 +7,25 @@ import {
   resetPassword,
   requestPasswordResetOTP,
   resetPasswordWithOTP,
-} from "../controllers/authController.js";
+} from "./../controllers/authController.js";
 
 const router = express.Router();
 
+// register
 router.post("/register", registerUser);
-router.get("/verify-email/:token", verifyEmail);   // GET method
-router.post("/verify-email/:token", verifyEmail);  // POST method
+
+// verify email
+router.get("/verify/:token", verifyEmail);
+
+// login
 router.post("/login", loginUser);
 
-router.post("/request-reset", requestPasswordReset);
-router.post("/reset/:token", resetPassword);
+// password reset (via link)
+router.post("/forgot-password", requestPasswordReset);
+router.post("/reset-password/:token", resetPassword);
 
-router.post("/request-reset-otp", requestPasswordResetOTP);
+// password reset (via OTP)
+router.post("/forgot-password-otp", requestPasswordResetOTP);
 router.post("/reset-password-otp", resetPasswordWithOTP);
 
 export default router;
-

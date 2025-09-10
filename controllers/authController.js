@@ -1,3 +1,4 @@
+
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import User from "../models/User.js";
@@ -5,16 +6,14 @@ import sendEmail from "../utils/sendEmail.js";
 import generateToken from "../utils/generateToken.js";
 import generateOTP from "../utils/generateOTP.js";
 
-// ---------------- REGISTER USER ----------------
+// I like to keep these simple and readable
+
 export const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    if (!name || !email || !password)
-      return res.status(400).json({ message: "All fields are required" });
 
     const existingUser = await User.findOne({ email });
-    if (existingUser)
-      return res.status(400).json({ message: "Email already exists" });
+    if (existingUser) return res.status(400).json({ message: "Email already exists" });
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const verificationToken = crypto.randomBytes(32).toString("hex");
@@ -26,31 +25,26 @@ export const registerUser = async (req, res) => {
       verificationToken,
     });
 
-    // ✅ Backend verify URL
-    const verifyUrl = `http://localhost:5000/api/auth/verify-email/${verificationToken}`;
+    // I point to the client verify route so the client can handle the UI
+    const verifyUrl = `${process.env.CLIENT_URL}/verify-email/${verificationToken}`;
 
     await sendEmail({
       to: user.email,
       subject: "Verify your email",
-      html: `<p>Click to verify your email: <a href="${verifyUrl}">${verifyUrl}</a></p>`,
+      html: `<p>Click to verify your email:</p><a href="${verifyUrl}">${verifyUrl}</a>`,
     });
 
-    res
-      .status(201)
-      .json({ message: "User registered. Please verify your email." });
+    res.status(201).json({ message: "User registered. Please verify your email." });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-
-// VERIFY EMAIL
 export const verifyEmail = async (req, res) => {
   try {
     const { token } = req.params;
     const user = await User.findOne({ verificationToken: token });
-    if (!user)
-      return res.status(400).json({ message: "Invalid or expired token" });
+    if (!user) return res.status(400).json({ message: "Invalid or expired token" });
 
     user.verified = true;
     user.verificationToken = undefined;
@@ -62,42 +56,43 @@ export const verifyEmail = async (req, res) => {
   }
 };
 
-// ---------------- LOGIN USER ----------------
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
+
     const user = await User.findOne({ email });
     if (!user) return res.status(404).json({ message: "User not found" });
-    if (!user.verified)
-      return res.status(400).json({ message: "Please verify your email" });
+    if (!user.verified) return res.status(400).json({ message: "Please verify your email" });
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
     const token = generateToken(user._id);
+    // I return token; client stores it (cookie/localStorage)
     res.json({ token });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-//  REQUEST PASSWORD RESET (LINK) 
 export const requestPasswordReset = async (req, res) => {
   try {
     const { email } = req.body;
+
     const user = await User.findOne({ email });
     if (!user) return res.status(404).json({ message: "User not found" });
 
     const resetToken = crypto.randomBytes(20).toString("hex");
     user.resetPasswordToken = resetToken;
-    user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
+    user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 min
     await user.save();
 
     const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
+
     await sendEmail({
       to: user.email,
       subject: "Password Reset",
-      html: `<p>Reset your password: <a href="${resetUrl}">${resetUrl}</a></p>`,
+      html: `<p>Reset your password:</p><a href="${resetUrl}">${resetUrl}</a>`,
     });
 
     res.json({ message: "Password reset email sent" });
@@ -106,7 +101,6 @@ export const requestPasswordReset = async (req, res) => {
   }
 };
 
-// ---------------- RESET PASSWORD (LINK) ----------------
 export const resetPassword = async (req, res) => {
   try {
     const { token } = req.params;
@@ -116,8 +110,7 @@ export const resetPassword = async (req, res) => {
       resetPasswordToken: token,
       resetPasswordExpires: { $gt: Date.now() },
     });
-    if (!user)
-      return res.status(400).json({ message: "Invalid or expired token" });
+    if (!user) return res.status(400).json({ message: "Invalid or expired token" });
 
     user.password = await bcrypt.hash(newPassword, 10);
     user.resetPasswordToken = undefined;
@@ -130,7 +123,6 @@ export const resetPassword = async (req, res) => {
   }
 };
 
-// ---------------- REQUEST PASSWORD RESET (OTP) ----------------
 export const requestPasswordResetOTP = async (req, res) => {
   try {
     const { email } = req.body;
@@ -139,7 +131,7 @@ export const requestPasswordResetOTP = async (req, res) => {
 
     const otp = generateOTP();
     user.otp = otp;
-    user.otpExpires = Date.now() + 15 * 60 * 1000; // 15 mins
+    user.otpExpires = Date.now() + 15 * 60 * 1000;
     await user.save();
 
     await sendEmail({
@@ -154,7 +146,6 @@ export const requestPasswordResetOTP = async (req, res) => {
   }
 };
 
-// ---------------- RESET PASSWORD USING OTP ----------------
 export const resetPasswordWithOTP = async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;

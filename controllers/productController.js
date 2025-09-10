@@ -1,6 +1,6 @@
+
 import Product from "../models/Product.js";
 
-//  GET all products
 export const getProducts = async (req, res) => {
   try {
     const products = await Product.find();
@@ -10,7 +10,6 @@ export const getProducts = async (req, res) => {
   }
 };
 
-//  Get a single product
 export const getProductById = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
@@ -21,10 +20,10 @@ export const getProductById = async (req, res) => {
   }
 };
 
-//  CREATE products by admin only
 export const createProduct = async (req, res) => {
   try {
     const { name, category, price, description, countInStock } = req.body;
+    const image = req.file ? `/uploads/${req.file.filename}` : undefined;
 
     const product = new Product({
       name,
@@ -32,6 +31,7 @@ export const createProduct = async (req, res) => {
       price,
       description,
       countInStock,
+      image,
     });
 
     const createdProduct = await product.save();
@@ -41,7 +41,6 @@ export const createProduct = async (req, res) => {
   }
 };
 
-//UPDATE Product Admin only
 export const updateProduct = async (req, res) => {
   try {
     const { name, category, price, description, countInStock } = req.body;
@@ -52,7 +51,8 @@ export const updateProduct = async (req, res) => {
     product.category = category || product.category;
     product.price = price || product.price;
     product.description = description || product.description;
-    product.countInStock = countInStock || product.countInStock;
+    product.countInStock = countInStock ?? product.countInStock;
+    if (req.file) product.image = `/uploads/${req.file.filename}`;
 
     const updatedProduct = await product.save();
     res.json(updatedProduct);
@@ -61,7 +61,6 @@ export const updateProduct = async (req, res) => {
   }
 };
 
-//DELETE PRODUCT Admin
 export const deleteProduct = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
